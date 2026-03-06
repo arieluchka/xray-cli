@@ -1,0 +1,25 @@
+; xray-cli configuration file
+; Save as .xray-cli.ini in your project or home directory.
+
+[xray]
+; Required: Xray API credentials
+; These can also be set via XRAY_CLIENT_ID and XRAY_CLIENT_SECRET env vars.
+client_id = YOUR_CLIENT_ID
+client_secret = YOUR_CLIENT_SECRET
+
+; Optional: override default Xray Cloud URLs
+; graphql_url = https://xray.cloud.getxray.app/api/v2/graphql
+; auth_url = https://xray.cloud.getxray.app/api/v2/authenticate
+
+[defaults]
+; Optional: default project key for commands
+; project_key = XSP
+
+; Output mode: text (default) or json
+; output = text
+
+; Request timeout in seconds
+; timeout_seconds = 30
+
+; Default page size for list commands (1-100)
+; page_limit = 50

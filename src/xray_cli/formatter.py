@@ -193,6 +193,10 @@ def render_mutation_result(data, stream):
         run_id = data.get("run_id", "")
         status = data.get("status", "")
         stream.write(f"Updated run {run_id} to status: {status}\n")
+    elif action == "add_evidence":
+        run_id = data.get("run_id", "")
+        filename = data.get("filename", "")
+        stream.write(f"Added evidence to run {run_id}: {filename}\n")
     else:
         stream.write(f"Mutation {action}: {'success' if success else 'failed'}\n")
 

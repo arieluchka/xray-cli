@@ -180,6 +180,13 @@ mutation UpdateTestRunStatus($id: String!, $status: String!) {
 }
 """
 
+# GraphQL mutation for adding evidence to a test run
+_ADD_EVIDENCE = """\
+mutation AddEvidence($id: String!, $evidence: [EvidenceInput]!) {
+    addEvidenceToTestRun(id: $id, evidence: $evidence)
+}
+"""
+
 class XrayService:
     """Encapsulates Xray API operations for the CLI."""
 
@@ -529,6 +536,37 @@ class XrayService:
             "run_id": run_id,
             "status": status,
             "message": result_msg if isinstance(result_msg, str) else str(result_msg),
+        }
+
+    def add_run_evidence(self, run_id, file_path):
+        """Attach evidence (a file) to a test run.
+
+        Reads the file and sends it as base64-encoded data.
+        """
+        import base64
+        from pathlib import Path
+        from xray_cli.errors import ValidationError
+
+        path = Path(file_path)
+        if not path.is_file():
+            raise ValidationError(f"Evidence file not found: {path}")
+
+        data = path.read_bytes()
+        encoded = base64.b64encode(data).decode("ascii")
+        filename = path.name
+
+        log.debug("Adding evidence to run %s: %s", run_id, filename)
+        result = self._gql.execute(_ADD_EVIDENCE, {
+            "id": run_id,
+            "evidence": [{"filename": filename, "data": encoded}],
+        })
+
+        return {
+            "_type": "mutation_result",
+            "action": "add_evidence",
+            "success": True,
+            "run_id": run_id,
+            "filename": filename,
         }
 
     def import_xray_json(self, file_path, project_key=None, execution_key=None):
