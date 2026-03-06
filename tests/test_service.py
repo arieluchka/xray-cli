@@ -359,5 +359,75 @@ class TestImportMethods(unittest.TestCase):
             service.import_xray_json("/path/to/file.json")
 
 
+class TestListPreconditions(unittest.TestCase):
+    def test_basic(self):
+        mock_gql = MagicMock()
+        mock_gql.execute.return_value = {
+            "getPreconditions": {
+                "total": 1, "start": 0, "limit": 50,
+                "results": [{
+                    "issueId": "p1",
+                    "preconditionType": {"name": "Manual", "kind": "Steps"},
+                    "jira": {"key": "XSP-P1", "summary": "Login required"},
+                }],
+            }
+        }
+        service = XrayService(mock_gql)
+        result = service.list_preconditions()
+        self.assertEqual(result["_type"], "precondition_list")
+        self.assertEqual(result["results"][0]["issue_key"], "XSP-P1")
+        self.assertEqual(result["results"][0]["type"], "Manual")
+
+
+class TestListTestSets(unittest.TestCase):
+    def test_basic(self):
+        mock_gql = MagicMock()
+        mock_gql.execute.return_value = {
+            "getTestSets": {
+                "total": 1, "start": 0, "limit": 50,
+                "results": [{"issueId": "ts1", "jira": {"key": "XSP-TS1", "summary": "Set A"}}],
+            }
+        }
+        service = XrayService(mock_gql)
+        result = service.list_test_sets()
+        self.assertEqual(result["_type"], "test_set_list")
+        self.assertEqual(result["results"][0]["issue_key"], "XSP-TS1")
+
+
+class TestListTestPlans(unittest.TestCase):
+    def test_basic(self):
+        mock_gql = MagicMock()
+        mock_gql.execute.return_value = {
+            "getTestPlans": {
+                "total": 1, "start": 0, "limit": 50,
+                "results": [{"issueId": "tp1", "jira": {"key": "XSP-TP1", "summary": "Plan A"}}],
+            }
+        }
+        service = XrayService(mock_gql)
+        result = service.list_test_plans()
+        self.assertEqual(result["_type"], "test_plan_list")
+        self.assertEqual(result["results"][0]["issue_key"], "XSP-TP1")
+
+
+class TestListFolders(unittest.TestCase):
+    def test_basic(self):
+        mock_gql = MagicMock()
+        mock_gql.execute.return_value = {
+            "getFolders": {
+                "total": 2, "start": 0, "limit": 50,
+                "results": [
+                    {"name": "Smoke", "path": "/Tests", "testsCount": 5},
+                    {"name": "Regression", "path": "/Tests", "testsCount": 12},
+                ],
+            }
+        }
+        service = XrayService(mock_gql)
+        result = service.list_folders("XSP")
+        self.assertEqual(result["_type"], "folder_list")
+        self.assertEqual(len(result["results"]), 2)
+        self.assertEqual(result["results"][0]["name"], "Smoke")
+        self.assertEqual(result["results"][0]["tests_count"], 5)
+
+
 if __name__ == "__main__":
     unittest.main()

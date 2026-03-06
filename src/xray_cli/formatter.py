@@ -206,6 +206,54 @@ def render_import_result(data, stream):
         stream.write(f"Test Execution: {key}\n")
 
 
+def render_simple_list(label, data, stream):
+    """Render a generic paged list of Jira-backed items."""
+    total = data.get("total", 0)
+    start = data.get("start", 0)
+    limit = data.get("limit", 0)
+    results = data.get("results", [])
+
+    stream.write(f"{label} ({len(results)} of {total})\n")
+    if total > 0:
+        stream.write(f"Page: start={start}, limit={limit}\n")
+    stream.write("-" * 60 + "\n")
+
+    if not results:
+        stream.write(f"No {label.lower()} found.\n")
+        return
+
+    for item in results:
+        key = item.get("issue_key", item.get("name", item.get("issueId", "?")))
+        summary = item.get("summary", "")
+        extra = item.get("type", "") or item.get("path", "")
+        stream.write(f"  {key}")
+        if extra:
+            stream.write(f"  [{extra}]")
+        if summary:
+            stream.write(f"  {summary}")
+        stream.write("\n")
+
+
+def render_folder_list(data, stream):
+    """Render a list of folders."""
+    total = data.get("total", 0)
+    results = data.get("results", [])
+
+    stream.write(f"Folders ({len(results)} of {total})\n")
+    stream.write("-" * 60 + "\n")
+
+    if not results:
+        stream.write("No folders found.\n")
+        return
+
+    for folder in results:
+        name = folder.get("name", "?")
+        path = folder.get("path", "")
+        count = folder.get("tests_count", 0)
+        stream.write(f"  {path}/{name}" if path else f"  {name}")
+        stream.write(f"  ({count} tests)\n")
+
+
 # Registry of type-specific text renderers
 _TEXT_RENDERERS = {
     "execution_list": render_execution_list,
@@ -214,4 +262,8 @@ _TEXT_RENDERERS = {
     "run_list": render_run_list,
     "mutation_result": render_mutation_result,
     "import_result": render_import_result,
+    "precondition_list": lambda d, s: render_simple_list("Preconditions", d, s),
+    "test_set_list": lambda d, s: render_simple_list("Test Sets", d, s),
+    "test_plan_list": lambda d, s: render_simple_list("Test Plans", d, s),
+    "folder_list": render_folder_list,
 }

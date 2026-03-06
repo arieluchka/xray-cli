@@ -43,10 +43,15 @@ def _build_parser():
 
     # Register command families
     from xray_cli.commands import execution, test, run, results
+    from xray_cli.commands import precondition, test_set, test_plan, folder
     execution.register(subparsers)
     test.register(subparsers)
     run.register(subparsers)
     results.register(subparsers)
+    precondition.register(subparsers)
+    test_set.register(subparsers)
+    test_plan.register(subparsers)
+    folder.register(subparsers)
 
     return parser
 

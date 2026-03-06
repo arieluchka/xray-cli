@@ -89,6 +89,71 @@ query GetTestRuns($testIssueIds: [String], $testExecIssueIds: [String], $limit: 
 }
 """
 
+# GraphQL document for listing preconditions
+_GET_PRECONDITIONS = """\
+query GetPreconditions($jql: String, $limit: Int!, $start: Int) {
+    getPreconditions(jql: $jql, limit: $limit, start: $start) {
+        total
+        start
+        limit
+        results {
+            issueId
+            preconditionType {
+                name
+                kind
+            }
+            jira(fields: ["summary", "key", "status"])
+        }
+    }
+}
+"""
+
+# GraphQL document for listing test sets
+_GET_TEST_SETS = """\
+query GetTestSets($jql: String, $limit: Int!, $start: Int) {
+    getTestSets(jql: $jql, limit: $limit, start: $start) {
+        total
+        start
+        limit
+        results {
+            issueId
+            jira(fields: ["summary", "key", "status"])
+        }
+    }
+}
+"""
+
+# GraphQL document for listing test plans
+_GET_TEST_PLANS = """\
+query GetTestPlans($jql: String, $limit: Int!, $start: Int) {
+    getTestPlans(jql: $jql, limit: $limit, start: $start) {
+        total
+        start
+        limit
+        results {
+            issueId
+            jira(fields: ["summary", "key", "status"])
+        }
+    }
+}
+"""
+
+# GraphQL document for listing folders
+_GET_FOLDERS = """\
+query GetFolders($projectId: String!, $path: String, $limit: Int!, $start: Int) {
+    getFolders(projectId: $projectId, path: $path, limit: $limit, start: $start) {
+        total
+        start
+        limit
+        results {
+            name
+            path
+            testsCount
+        }
+    }
+}
+"""
+
 # GraphQL mutation for creating a test execution
 _CREATE_EXECUTION = """\
 mutation CreateTestExecution($projectKey: String!, $summary: String!, $testIssueIds: [String]) {
@@ -313,6 +378,111 @@ class XrayService:
             "limit": raw.get("limit", limit),
             "results": results,
         }
+
+    def list_preconditions(self, jql=None, limit=50, start=0):
+        """List preconditions, optionally filtered by JQL."""
+        variables = {"limit": min(limit, 100), "start": start}
+        if jql:
+            variables["jql"] = jql
+
+        data = self._gql.execute(_GET_PRECONDITIONS, variables)
+        raw = data.get("getPreconditions", {})
+        results = []
+        for item in raw.get("results", []):
+            record = {"issueId": item.get("issueId", "")}
+            jira = item.get("jira") or {}
+            if isinstance(jira, dict):
+                record["issue_key"] = jira.get("key", "")
+                record["summary"] = jira.get("summary", "")
+            pc_type = item.get("preconditionType") or {}
+            record["type"] = pc_type.get("name", "")
+            record["kind"] = pc_type.get("kind", "")
+            results.append(record)
+
+        return {
+            "_type": "precondition_list",
+            "total": raw.get("total", 0),
+            "start": raw.get("start", 0),
+            "limit": raw.get("limit", limit),
+            "results": results,
+        }
+
+    def list_test_sets(self, jql=None, limit=50, start=0):
+        """List test sets, optionally filtered by JQL."""
+        variables = {"limit": min(limit, 100), "start": start}
+        if jql:
+            variables["jql"] = jql
+
+        data = self._gql.execute(_GET_TEST_SETS, variables)
+        raw = data.get("getTestSets", {})
+        results = self._extract_jira_list(raw)
+
+        return {
+            "_type": "test_set_list",
+            "total": raw.get("total", 0),
+            "start": raw.get("start", 0),
+            "limit": raw.get("limit", limit),
+            "results": results,
+        }
+
+    def list_test_plans(self, jql=None, limit=50, start=0):
+        """List test plans, optionally filtered by JQL."""
+        variables = {"limit": min(limit, 100), "start": start}
+        if jql:
+            variables["jql"] = jql
+
+        data = self._gql.execute(_GET_TEST_PLANS, variables)
+        raw = data.get("getTestPlans", {})
+        results = self._extract_jira_list(raw)
+
+        return {
+            "_type": "test_plan_list",
+            "total": raw.get("total", 0),
+            "start": raw.get("start", 0),
+            "limit": raw.get("limit", limit),
+            "results": results,
+        }
+
+    def list_folders(self, project_key, path=None, limit=50, start=0):
+        """List folders under a project."""
+        variables = {"projectId": project_key, "limit": min(limit, 100), "start": start}
+        if path:
+            variables["path"] = path
+
+        data = self._gql.execute(_GET_FOLDERS, variables)
+        raw = data.get("getFolders", {})
+        results = []
+        for item in raw.get("results", []):
+            results.append({
+                "name": item.get("name", ""),
+                "path": item.get("path", ""),
+                "tests_count": item.get("testsCount", 0),
+            })
+
+        return {
+            "_type": "folder_list",
+            "total": raw.get("total", 0),
+            "start": raw.get("start", 0),
+            "limit": raw.get("limit", limit),
+            "results": results,
+        }
+
+    def _extract_jira_list(self, raw):
+        """Common extraction for simple Jira-backed list results."""
+        results = []
+        for item in raw.get("results", []):
+            record = {"issueId": item.get("issueId", "")}
+            jira = item.get("jira") or {}
+            if isinstance(jira, dict):
+                record["issue_key"] = jira.get("key", "")
+                record["summary"] = jira.get("summary", "")
+                status = jira.get("status")
+                if isinstance(status, dict):
+                    record["status"] = status.get("name", "")
+                elif isinstance(status, str):
+                    record["status"] = status
+            results.append(record)
+        return results
 
     def create_execution(self, project_key, summary, test_keys=None):
         """Create a new test execution.
