@@ -413,9 +413,11 @@ class TestListFolders(unittest.TestCase):
     def test_basic(self):
         mock_gql = MagicMock()
         mock_gql.execute.return_value = {
-            "getFolders": {
-                "total": 2, "start": 0, "limit": 50,
-                "results": [
+            "getFolder": {
+                "name": "Tests",
+                "path": "/",
+                "testsCount": 0,
+                "folders": [
                     {"name": "Smoke", "path": "/Tests", "testsCount": 5},
                     {"name": "Regression", "path": "/Tests", "testsCount": 12},
                 ],

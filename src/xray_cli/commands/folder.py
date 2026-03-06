@@ -14,7 +14,7 @@ def register(subparsers):
         "--project", required=True, dest="project_key",
         help="Jira project key (required)",
     )
-    list_parser.add_argument("--path", default=None, help="Folder path filter")
+    list_parser.add_argument("--path", default="/", help="Folder path (default: root /)")
     list_parser.add_argument("--limit", type=int, default=None, help="Page size (1-100)")
     list_parser.add_argument("--start", type=int, default=0, help="Pagination offset")
     list_parser.set_defaults(handler=handle_list)

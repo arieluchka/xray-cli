@@ -140,16 +140,12 @@ query GetTestPlans($jql: String, $limit: Int!, $start: Int) {
 
 # GraphQL document for listing folders
 _GET_FOLDERS = """\
-query GetFolders($projectId: String!, $path: String, $limit: Int!, $start: Int) {
-    getFolders(projectId: $projectId, path: $path, limit: $limit, start: $start) {
-        total
-        start
-        limit
-        results {
-            name
-            path
-            testsCount
-        }
+query GetFolder($projectId: String, $path: String!) {
+    getFolder(projectId: $projectId, path: $path) {
+        name
+        path
+        testsCount
+        folders
     }
 }
 """
@@ -261,7 +257,13 @@ class XrayService:
             elif isinstance(status, str):
                 record["status"] = status
             record["priority"] = jira.get("priority", "")
-            record["labels"] = jira.get("labels", [])
+            if isinstance(record["priority"], dict):
+                record["priority"] = record["priority"].get("name", "")
+            labels = jira.get("labels", [])
+            if isinstance(labels, list):
+                record["labels"] = labels
+            else:
+                record["labels"] = []
 
         # Test type
         test_type = raw.get("testType") or {}
@@ -450,16 +452,17 @@ class XrayService:
             "results": results,
         }
 
-    def list_folders(self, project_key, path=None, limit=50, start=0):
-        """List folders under a project."""
-        variables = {"projectId": project_key, "limit": min(limit, 100), "start": start}
-        if path:
-            variables["path"] = path
+    def list_folders(self, project_key, path="/", limit=50, start=0):
+        """List folders under a project at a given path."""
+        variables = {"projectId": project_key, "path": path}
 
         data = self._gql.execute(_GET_FOLDERS, variables)
-        raw = data.get("getFolders", {})
+        raw = data.get("getFolder", {})
+
+        # The root folder itself
         results = []
-        for item in raw.get("results", []):
+        child_folders = raw.get("folders") or []
+        for item in child_folders:
             results.append({
                 "name": item.get("name", ""),
                 "path": item.get("path", ""),
@@ -468,9 +471,9 @@ class XrayService:
 
         return {
             "_type": "folder_list",
-            "total": raw.get("total", 0),
-            "start": raw.get("start", 0),
-            "limit": raw.get("limit", limit),
+            "total": len(results),
+            "start": 0,
+            "limit": limit,
             "results": results,
         }
 
