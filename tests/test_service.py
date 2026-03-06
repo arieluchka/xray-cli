@@ -182,5 +182,82 @@ class TestListTests(unittest.TestCase):
         self.assertEqual(result["results"], [])
 
 
+class TestListRuns(unittest.TestCase):
+    """Service layer must list and filter runs."""
+
+    def _make_service(self, gql_response):
+        mock_gql = MagicMock()
+        mock_gql.execute.return_value = gql_response
+        return XrayService(mock_gql), mock_gql
+
+    def _sample_runs(self):
+        return {
+            "getTestRuns": {
+                "total": 3,
+                "start": 0,
+                "limit": 50,
+                "results": [
+                    {
+                        "id": "run-1",
+                        "status": {"name": "PASS", "color": "#00FF00", "description": "Passed"},
+                        "test": {"issueId": "t1", "jira": {"key": "XSP-1", "summary": "Test A"}},
+                        "testExecution": {"issueId": "e1", "jira": {"key": "XSP-100"}},
+                    },
+                    {
+                        "id": "run-2",
+                        "status": {"name": "FAIL", "color": "#FF0000", "description": "Failed"},
+                        "test": {"issueId": "t2", "jira": {"key": "XSP-2", "summary": "Test B"}},
+                        "testExecution": {"issueId": "e1", "jira": {"key": "XSP-100"}},
+                    },
+                    {
+                        "id": "run-3",
+                        "status": {"name": "TODO", "color": "#CCCCCC", "description": "Not run"},
+                        "test": {"issueId": "t3", "jira": {"key": "XSP-3", "summary": "Test C"}},
+                        "testExecution": {"issueId": "e1", "jira": {"key": "XSP-100"}},
+                    },
+                ],
+            }
+        }
+
+    def test_basic_run_listing(self):
+        service, _ = self._make_service(self._sample_runs())
+        result = service.list_runs()
+        self.assertEqual(result["_type"], "run_list")
+        self.assertEqual(result["total"], 3)
+        self.assertEqual(len(result["results"]), 3)
+        self.assertEqual(result["results"][0]["run_id"], "run-1")
+        self.assertEqual(result["results"][0]["status"], "PASS")
+        self.assertEqual(result["results"][0]["test_key"], "XSP-1")
+
+    def test_failed_only_filter(self):
+        service, _ = self._make_service(self._sample_runs())
+        result = service.list_runs(failed_only=True)
+        statuses = [r["status"] for r in result["results"]]
+        self.assertIn("FAIL", statuses)
+        self.assertIn("TODO", statuses)
+        self.assertNotIn("PASS", statuses)
+
+    def test_status_filter(self):
+        service, _ = self._make_service(self._sample_runs())
+        result = service.list_runs(status="PASS")
+        self.assertEqual(len(result["results"]), 1)
+        self.assertEqual(result["results"][0]["status"], "PASS")
+
+    def test_execution_keys_forwarded(self):
+        service, mock_gql = self._make_service(
+            {"getTestRuns": {"total": 0, "results": []}}
+        )
+        service.list_runs(execution_keys=["XSP-100"])
+        variables = mock_gql.execute.call_args[0][1]
+        self.assertEqual(variables["testExecIssueIds"], ["XSP-100"])
+
+    def test_empty_runs(self):
+        service, _ = self._make_service(
+            {"getTestRuns": {"total": 0, "start": 0, "limit": 50, "results": []}}
+        )
+        result = service.list_runs()
+        self.assertEqual(result["results"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

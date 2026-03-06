@@ -42,9 +42,10 @@ def _build_parser():
     subparsers = parser.add_subparsers(dest="command", title="commands")
 
     # Register command families
-    from xray_cli.commands import execution, test
+    from xray_cli.commands import execution, test, run
     execution.register(subparsers)
     test.register(subparsers)
+    run.register(subparsers)
 
     return parser
 

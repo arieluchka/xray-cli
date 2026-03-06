@@ -149,9 +149,39 @@ def render_test_list(data, stream):
         stream.write("\n")
 
 
+def render_run_list(data, stream):
+    """Render a paged list of test runs."""
+    total = data.get("total", 0)
+    start = data.get("start", 0)
+    limit = data.get("limit", 0)
+    results = data.get("results", [])
+
+    stream.write(f"Test Runs ({len(results)} of {total})\n")
+    if total > 0:
+        stream.write(f"Page: start={start}, limit={limit}\n")
+    stream.write("-" * 60 + "\n")
+
+    if not results:
+        stream.write("No runs found.\n")
+        return
+
+    for run in results:
+        run_id = run.get("run_id", "?")
+        status = run.get("status", "")
+        test_key = run.get("test_key", "")
+        exec_key = run.get("execution_key", "")
+        stream.write(f"  [{status}] {run_id}")
+        if test_key:
+            stream.write(f"  test={test_key}")
+        if exec_key:
+            stream.write(f"  exec={exec_key}")
+        stream.write("\n")
+
+
 # Registry of type-specific text renderers
 _TEXT_RENDERERS = {
     "execution_list": render_execution_list,
     "test_detail": render_test_detail,
     "test_list": render_test_list,
+    "run_list": render_run_list,
 }
