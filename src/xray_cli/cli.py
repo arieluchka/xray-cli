@@ -39,8 +39,11 @@ def _build_parser():
         help="Request timeout in seconds (default: from config or 30)",
     )
 
-    # Subcommands will be added here in later steps
-    parser._subparsers_group = parser.add_subparsers(dest="command", title="commands")
+    subparsers = parser.add_subparsers(dest="command", title="commands")
+
+    # Register command families
+    from xray_cli.commands import execution
+    execution.register(subparsers)
 
     return parser
 
