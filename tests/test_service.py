@@ -320,5 +320,44 @@ class TestUpdateRunStatus(unittest.TestCase):
         self.assertEqual(variables["status"], "FAIL")
 
 
+class TestImportMethods(unittest.TestCase):
+    """Service must delegate import to REST client."""
+
+    def test_import_xray_json(self):
+        mock_gql = MagicMock()
+        mock_rest = MagicMock()
+        mock_rest.import_results.return_value = {
+            "testExecIssue": {"id": "999", "key": "XSP-99"},
+        }
+        service = XrayService(mock_gql, rest_client=mock_rest)
+        result = service.import_xray_json("/path/to/results.json", project_key="XSP")
+        self.assertEqual(result["_type"], "import_result")
+        self.assertTrue(result["success"])
+        self.assertEqual(result["format"], "xray-json")
+        self.assertEqual(result["test_execution_key"], "XSP-99")
+        mock_rest.import_results.assert_called_once_with(
+            "xray-json", "/path/to/results.json",
+            project_key="XSP", execution_key=None,
+        )
+
+    def test_import_junit_xml(self):
+        mock_gql = MagicMock()
+        mock_rest = MagicMock()
+        mock_rest.import_results.return_value = {
+            "testExecIssue": {"id": "888", "key": "XSP-88"},
+        }
+        service = XrayService(mock_gql, rest_client=mock_rest)
+        result = service.import_junit_xml("/path/to/junit.xml", execution_key="XSP-50")
+        self.assertEqual(result["format"], "junit")
+        self.assertEqual(result["test_execution_key"], "XSP-88")
+
+    def test_import_without_rest_client_raises(self):
+        from xray_cli.errors import ConfigError
+        mock_gql = MagicMock()
+        service = XrayService(mock_gql)  # no rest_client
+        with self.assertRaises(ConfigError):
+            service.import_xray_json("/path/to/file.json")
+
+
 if __name__ == "__main__":
     unittest.main()

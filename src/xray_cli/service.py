@@ -360,3 +360,49 @@ class XrayService:
             "status": status,
             "message": result_msg if isinstance(result_msg, str) else str(result_msg),
         }
+
+    def import_xray_json(self, file_path, project_key=None, execution_key=None):
+        """Import test results in Xray JSON format via REST.
+
+        Returns a dict with the import result.
+        """
+        if not self._rest:
+            from xray_cli.errors import ConfigError
+            raise ConfigError("REST client not configured; import requires REST transport")
+
+        log.debug("Importing Xray JSON from %s", file_path)
+        raw = self._rest.import_results(
+            "xray-json", file_path,
+            project_key=project_key,
+            execution_key=execution_key,
+        )
+        return self._parse_import_result("xray-json", raw)
+
+    def import_junit_xml(self, file_path, project_key=None, execution_key=None):
+        """Import test results in JUnit XML format via REST.
+
+        Returns a dict with the import result.
+        """
+        if not self._rest:
+            from xray_cli.errors import ConfigError
+            raise ConfigError("REST client not configured; import requires REST transport")
+
+        log.debug("Importing JUnit XML from %s", file_path)
+        raw = self._rest.import_results(
+            "junit", file_path,
+            project_key=project_key,
+            execution_key=execution_key,
+        )
+        return self._parse_import_result("junit", raw)
+
+    def _parse_import_result(self, format_name, raw):
+        """Parse a REST import response into a stable result shape."""
+        test_exec_issue = raw.get("testExecIssue") or {}
+        return {
+            "_type": "import_result",
+            "success": True,
+            "format": format_name,
+            "test_execution_key": test_exec_issue.get("key", ""),
+            "test_execution_id": test_exec_issue.get("id", ""),
+            "raw_response": raw,
+        }

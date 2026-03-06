@@ -197,6 +197,15 @@ def render_mutation_result(data, stream):
         stream.write(f"Mutation {action}: {'success' if success else 'failed'}\n")
 
 
+def render_import_result(data, stream):
+    """Render the result of a results import."""
+    fmt = data.get("format", "unknown")
+    key = data.get("test_execution_key", "")
+    stream.write(f"Import successful ({fmt})\n")
+    if key:
+        stream.write(f"Test Execution: {key}\n")
+
+
 # Registry of type-specific text renderers
 _TEXT_RENDERERS = {
     "execution_list": render_execution_list,
@@ -204,4 +213,5 @@ _TEXT_RENDERERS = {
     "test_list": render_test_list,
     "run_list": render_run_list,
     "mutation_result": render_mutation_result,
+    "import_result": render_import_result,
 }
