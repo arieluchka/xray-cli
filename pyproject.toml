@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=45"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "xray-cli"
+version = "0.1.0"
+description = "Command-line interface for Xray Cloud test management"
+requires-python = ">=3.8"
+
+[project.scripts]
+xray = "xray_cli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
