@@ -85,7 +85,73 @@ def render_message(message, stream=None):
     stream.write(message + "\n")
 
 
+def render_test_detail(data, stream):
+    """Render a single test's detail view."""
+    key = data.get("issue_key", data.get("issueId", "?"))
+    stream.write(f"Test: {key}\n")
+    if data.get("summary"):
+        stream.write(f"Summary: {data['summary']}\n")
+    if data.get("status"):
+        stream.write(f"Status: {data['status']}\n")
+    if data.get("test_type"):
+        stream.write(f"Type: {data['test_type']}")
+        if data.get("test_kind"):
+            stream.write(f" ({data['test_kind']})")
+        stream.write("\n")
+    if data.get("priority"):
+        stream.write(f"Priority: {data['priority']}\n")
+    if data.get("labels"):
+        stream.write(f"Labels: {', '.join(data['labels'])}\n")
+
+    # Gherkin
+    if data.get("gherkin"):
+        stream.write("\nGherkin:\n")
+        for line in data["gherkin"].splitlines():
+            stream.write(f"  {line}\n")
+
+    # Steps
+    steps = data.get("steps", [])
+    if steps:
+        stream.write(f"\nSteps ({len(steps)}):\n")
+        for i, step in enumerate(steps, 1):
+            stream.write(f"  {i}. {step.get('action', '')}\n")
+            if step.get("data"):
+                stream.write(f"     Data: {step['data']}\n")
+            if step.get("result"):
+                stream.write(f"     Expected: {step['result']}\n")
+
+
+def render_test_list(data, stream):
+    """Render a paged list of tests."""
+    total = data.get("total", 0)
+    start = data.get("start", 0)
+    limit = data.get("limit", 0)
+    results = data.get("results", [])
+
+    stream.write(f"Tests ({len(results)} of {total})\n")
+    if total > 0:
+        stream.write(f"Page: start={start}, limit={limit}\n")
+    stream.write("-" * 60 + "\n")
+
+    if not results:
+        stream.write("No tests found.\n")
+        return
+
+    for t in results:
+        key = t.get("issue_key", t.get("issueId", "?"))
+        summary = t.get("summary", "")
+        test_type = t.get("test_type", "")
+        stream.write(f"  {key}")
+        if test_type:
+            stream.write(f"  [{test_type}]")
+        if summary:
+            stream.write(f"  {summary}")
+        stream.write("\n")
+
+
 # Registry of type-specific text renderers
 _TEXT_RENDERERS = {
     "execution_list": render_execution_list,
+    "test_detail": render_test_detail,
+    "test_list": render_test_list,
 }
