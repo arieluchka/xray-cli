@@ -259,5 +259,66 @@ class TestListRuns(unittest.TestCase):
         self.assertEqual(result["results"], [])
 
 
+class TestCreateExecution(unittest.TestCase):
+    """Service must create executions via mutation."""
+
+    def _make_service(self, gql_response):
+        mock_gql = MagicMock()
+        mock_gql.execute.return_value = gql_response
+        return XrayService(mock_gql), mock_gql
+
+    def test_create_execution(self):
+        gql_data = {
+            "createTestExecution": {
+                "testExecution": {
+                    "issueId": "55555",
+                    "jira": {"key": "XSP-50", "summary": "New Exec"},
+                },
+                "warnings": [],
+            }
+        }
+        service, mock_gql = self._make_service(gql_data)
+        result = service.create_execution("XSP", "New Exec", test_keys=["XSP-1"])
+        self.assertEqual(result["_type"], "mutation_result")
+        self.assertEqual(result["action"], "create_execution")
+        self.assertTrue(result["success"])
+        self.assertEqual(result["issue_key"], "XSP-50")
+
+    def test_create_forwards_variables(self):
+        service, mock_gql = self._make_service(
+            {"createTestExecution": {"testExecution": {"issueId": "1", "jira": {}}}}
+        )
+        service.create_execution("TST", "My Exec", test_keys=["TST-1", "TST-2"])
+        variables = mock_gql.execute.call_args[0][1]
+        self.assertEqual(variables["projectKey"], "TST")
+        self.assertEqual(variables["summary"], "My Exec")
+        self.assertEqual(variables["testIssueIds"], ["TST-1", "TST-2"])
+
+
+class TestUpdateRunStatus(unittest.TestCase):
+    """Service must update run status via mutation."""
+
+    def _make_service(self, gql_response):
+        mock_gql = MagicMock()
+        mock_gql.execute.return_value = gql_response
+        return XrayService(mock_gql), mock_gql
+
+    def test_update_success(self):
+        service, _ = self._make_service({"updateTestRunStatus": "Status updated"})
+        result = service.update_run_status("run-123", "PASS")
+        self.assertEqual(result["_type"], "mutation_result")
+        self.assertEqual(result["action"], "update_run_status")
+        self.assertTrue(result["success"])
+        self.assertEqual(result["run_id"], "run-123")
+        self.assertEqual(result["status"], "PASS")
+
+    def test_variables_forwarded(self):
+        service, mock_gql = self._make_service({"updateTestRunStatus": ""})
+        service.update_run_status("run-abc", "FAIL")
+        variables = mock_gql.execute.call_args[0][1]
+        self.assertEqual(variables["id"], "run-abc")
+        self.assertEqual(variables["status"], "FAIL")
+
+
 if __name__ == "__main__":
     unittest.main()

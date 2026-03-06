@@ -178,10 +178,30 @@ def render_run_list(data, stream):
         stream.write("\n")
 
 
+def render_mutation_result(data, stream):
+    """Render the result of a mutation."""
+    action = data.get("action", "unknown")
+    success = data.get("success", False)
+
+    if action == "create_execution":
+        key = data.get("issue_key", "")
+        summary = data.get("summary", "")
+        stream.write(f"Created execution: {key}\n")
+        if summary:
+            stream.write(f"Summary: {summary}\n")
+    elif action == "update_run_status":
+        run_id = data.get("run_id", "")
+        status = data.get("status", "")
+        stream.write(f"Updated run {run_id} to status: {status}\n")
+    else:
+        stream.write(f"Mutation {action}: {'success' if success else 'failed'}\n")
+
+
 # Registry of type-specific text renderers
 _TEXT_RENDERERS = {
     "execution_list": render_execution_list,
     "test_detail": render_test_detail,
     "test_list": render_test_list,
     "run_list": render_run_list,
+    "mutation_result": render_mutation_result,
 }

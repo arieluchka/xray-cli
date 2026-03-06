@@ -37,6 +37,12 @@ def register(subparsers):
     )
     list_parser.set_defaults(handler=handle_run_list)
 
+    # run update-status
+    update_parser = run_sub.add_parser("update-status", help="Update a test run status")
+    update_parser.add_argument("run_id", help="Test run ID")
+    update_parser.add_argument("status", help="New status (e.g. PASS, FAIL, TODO)")
+    update_parser.set_defaults(handler=handle_run_update_status)
+
     run_parser.set_defaults(handler=lambda args, config: _show_help(run_parser))
 
 
@@ -76,6 +82,15 @@ def handle_run_list(args, config):
         limit=limit,
         start=args.start,
     )
+    output_mode = "json" if args.json_output else config.output
+    formatter.render(result, mode=output_mode)
+    return 0
+
+
+def handle_run_update_status(args, config):
+    """Handle 'run update-status <run-id> <status>' command."""
+    service = _build_service(config)
+    result = service.update_run_status(args.run_id, args.status)
     output_mode = "json" if args.json_output else config.output
     formatter.render(result, mode=output_mode)
     return 0

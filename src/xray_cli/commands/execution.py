@@ -25,6 +25,22 @@ def register(subparsers):
     )
     list_parser.set_defaults(handler=handle_execution_list)
 
+    # execution create
+    create_parser = exec_sub.add_parser("create", help="Create a test execution")
+    create_parser.add_argument(
+        "--project", required=True, dest="project_key",
+        help="Jira project key (e.g. XSP)",
+    )
+    create_parser.add_argument(
+        "--summary", required=True,
+        help="Summary for the new test execution",
+    )
+    create_parser.add_argument(
+        "--test", dest="test_keys", action="append", default=None,
+        help="Test issue key to include (repeatable)",
+    )
+    create_parser.set_defaults(handler=handle_execution_create)
+
     # Set a fallback handler for bare "execution" with no subcommand
     exec_parser.set_defaults(handler=lambda args, config: _show_help(exec_parser))
 
@@ -34,15 +50,10 @@ def _show_help(parser):
     return 2
 
 
-def handle_execution_list(args, config):
-    """Handle 'execution list' command."""
+def _build_service(config):
     from xray_cli.auth import TokenService
     from xray_cli.graphql_client import GraphQLClient
     from xray_cli.service import XrayService
-
-    limit = args.limit if args.limit is not None else config.page_limit
-    if limit < 1 or limit > 100:
-        raise ValidationError("--limit must be between 1 and 100")
 
     token_service = TokenService(
         config.auth_url, config.client_id, config.client_secret,
@@ -52,14 +63,35 @@ def handle_execution_list(args, config):
         config.graphql_url, token_service,
         timeout=config.timeout_seconds,
     )
-    service = XrayService(gql_client)
+    return XrayService(gql_client)
 
+
+def handle_execution_list(args, config):
+    """Handle 'execution list' command."""
+    limit = args.limit if args.limit is not None else config.page_limit
+    if limit < 1 or limit > 100:
+        raise ValidationError("--limit must be between 1 and 100")
+
+    service = _build_service(config)
     result = service.list_executions(
         jql=args.jql,
         limit=limit,
         start=args.start,
     )
 
+    output_mode = "json" if args.json_output else config.output
+    formatter.render(result, mode=output_mode)
+    return 0
+
+
+def handle_execution_create(args, config):
+    """Handle 'execution create' command."""
+    service = _build_service(config)
+    result = service.create_execution(
+        project_key=args.project_key,
+        summary=args.summary,
+        test_keys=args.test_keys,
+    )
     output_mode = "json" if args.json_output else config.output
     formatter.render(result, mode=output_mode)
     return 0

@@ -89,6 +89,32 @@ query GetTestRuns($testIssueIds: [String], $testExecIssueIds: [String], $limit: 
 }
 """
 
+# GraphQL mutation for creating a test execution
+_CREATE_EXECUTION = """\
+mutation CreateTestExecution($projectKey: String!, $summary: String!, $testIssueIds: [String]) {
+    createTestExecution(
+        testIssueIds: $testIssueIds
+        testExecution: {
+            projectId: $projectKey
+            summary: $summary
+        }
+    ) {
+        testExecution {
+            issueId
+            jira(fields: ["key", "summary"])
+        }
+        warnings
+    }
+}
+"""
+
+# GraphQL mutation for updating test run status
+_UPDATE_RUN_STATUS = """\
+mutation UpdateTestRunStatus($id: String!, $status: String!) {
+    updateTestRunStatus(id: $id, status: $status)
+}
+"""
+
 class XrayService:
     """Encapsulates Xray API operations for the CLI."""
 
@@ -286,4 +312,51 @@ class XrayService:
             "start": raw.get("start", 0),
             "limit": raw.get("limit", limit),
             "results": results,
+        }
+
+    def create_execution(self, project_key, summary, test_keys=None):
+        """Create a new test execution.
+
+        Returns a dict with the created execution details.
+        """
+        variables = {
+            "projectKey": project_key,
+            "summary": summary,
+        }
+        if test_keys:
+            variables["testIssueIds"] = test_keys
+
+        log.debug("Creating execution: %s", variables)
+        data = self._gql.execute(_CREATE_EXECUTION, variables)
+
+        raw = data.get("createTestExecution") or {}
+        result = raw.get("testExecution") or {}
+        jira = result.get("jira") or {}
+
+        return {
+            "_type": "mutation_result",
+            "action": "create_execution",
+            "success": True,
+            "issueId": result.get("issueId", ""),
+            "issue_key": jira.get("key", "") if isinstance(jira, dict) else "",
+            "summary": jira.get("summary", "") if isinstance(jira, dict) else "",
+        }
+
+    def update_run_status(self, run_id, status):
+        """Update the status of a test run.
+
+        Returns a dict with the mutation result.
+        """
+        log.debug("Updating run %s to status %s", run_id, status)
+        data = self._gql.execute(_UPDATE_RUN_STATUS, {"id": run_id, "status": status})
+
+        result_msg = data.get("updateTestRunStatus", "")
+
+        return {
+            "_type": "mutation_result",
+            "action": "update_run_status",
+            "success": True,
+            "run_id": run_id,
+            "status": status,
+            "message": result_msg if isinstance(result_msg, str) else str(result_msg),
         }
