@@ -66,10 +66,46 @@ def _collect_cli_overrides(args):
     return overrides
 
 
+_GLOBAL_FLAGS = {
+    "--json": 0,       # 0 = flag takes no argument
+    "--verbose": 0,
+    "-v": 0,
+    "--quiet": 0,
+    "-q": 0,
+    "--config": 1,     # 1 = flag takes one argument
+    "--timeout": 1,
+}
+
+
+def _hoist_global_flags(argv):
+    """Move global flags that appear after a subcommand to the front.
+
+    argparse only recognises top-level flags when they precede the
+    subcommand.  This helper lets users write them anywhere, e.g.
+    ``xray test get OTR-1 --json`` instead of ``xray --json test get OTR-1``.
+    """
+    hoisted = []
+    rest = []
+    i = 0
+    while i < len(argv):
+        token = argv[i]
+        if token in _GLOBAL_FLAGS:
+            n_args = _GLOBAL_FLAGS[token]
+            hoisted.append(token)
+            if n_args and i + 1 < len(argv):
+                i += 1
+                hoisted.append(argv[i])
+        else:
+            rest.append(token)
+        i += 1
+    return hoisted + rest
+
+
 def main(argv=None):
     """Main entry point for xray-cli."""
     parser = _build_parser()
-    args = parser.parse_args(argv)
+    raw = argv if argv is not None else sys.argv[1:]
+    args = parser.parse_args(_hoist_global_flags(raw))
 
     # Configure logging
     log.configure_verbosity(verbose=args.verbose, quiet=args.quiet)

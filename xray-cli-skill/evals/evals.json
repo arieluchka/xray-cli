@@ -1,0 +1,97 @@
+{
+  "skill_name": "xray-cli",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I need to see all the test steps for test case OTR-1065. Can you fetch them and show me the actions and expected results?",
+      "expected_output": "The agent runs `xray test get OTR-1065 --json` and presents the steps with their action and expected result fields clearly.",
+      "files": [],
+      "expectations": [
+        "Runs `xray test get OTR-1065 --json`",
+        "Displays each test step's action and expected result",
+        "Does not hallucinate steps — only shows what the API returned"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Show me all the failing test runs in execution OTR-1171. I want to know which tests failed and what their current status is.",
+      "expected_output": "The agent runs `xray run list --execution OTR-1171 --failed-only --json` and presents the failed runs with test keys and status.",
+      "files": [],
+      "expectations": [
+        "Runs `xray run list --execution OTR-1171 --failed-only --json`",
+        "Shows test keys and their status for each failed run",
+        "Uses the --failed-only flag rather than manually filtering"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I want to list all test executions in the OTR project, get the first 5, and then list the runs inside the first execution to see which tests are in it.",
+      "expected_output": "The agent runs `xray execution list --jql 'project = OTR' --limit 5 --json`, then picks the first execution key and runs `xray run list --execution <key> --json` to show the tests inside it.",
+      "files": [],
+      "expectations": [
+        "Runs `xray execution list` with a JQL filter for the OTR project and --limit 5",
+        "Extracts an execution key from the result",
+        "Runs `xray run list --execution <key> --json` to list tests in that execution",
+        "Uses --json flag for programmatic parsing of intermediate results"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Check the run history of test OTR-1065 across all executions. Tell me how many times it passed, how many times it failed, and which executions it was part of.",
+      "expected_output": "The agent runs `xray run list --test OTR-1065 --json`, then summarizes the results by counting statuses and listing the execution keys.",
+      "files": [],
+      "expectations": [
+        "Runs `xray run list --test OTR-1065 --json`",
+        "Counts the number of PASSED vs other statuses",
+        "Lists execution keys the test appeared in",
+        "Provides a clear summary of pass/fail history"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "List all test plans in the OTR project. For the most recent test plan, tell me its name and issue key.",
+      "expected_output": "The agent runs `xray test-plan list --jql 'project = OTR' --json` and identifies the most recent test plan.",
+      "files": [],
+      "expectations": [
+        "Runs `xray test-plan list` with a JQL filter for OTR",
+        "Uses --json for structured output",
+        "Reports the test plan name and issue key"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "I need to get a quick summary of execution OTR-1171 — how many tests total, how many passed, how many failed. Like a pass rate percentage.",
+      "expected_output": "The agent runs `xray run list --execution OTR-1171 --json`, counts the statuses, and calculates a pass rate.",
+      "files": [],
+      "expectations": [
+        "Runs `xray run list --execution OTR-1171 --json`",
+        "Counts PASSED and FAILED runs",
+        "Calculates and displays a pass rate percentage",
+        "Handles pagination if there are more than 50 runs (uses --limit or iterates)"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "List all preconditions in the OTR project that are related to scheduled events. Show me their keys and summaries.",
+      "expected_output": "The agent runs `xray precondition list --jql 'project = OTR' --json` and filters or presents preconditions related to scheduled events.",
+      "files": [],
+      "expectations": [
+        "Runs `xray precondition list` with appropriate JQL or searches through results",
+        "Shows issue keys and summaries",
+        "Correctly identifies preconditions related to scheduled events from the results"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "I want to compare two test cases side by side: OTR-1065 and OTR-1142. Fetch both and show me their steps next to each other so I can see the differences.",
+      "expected_output": "The agent runs `xray test get OTR-1065 --json` and `xray test get OTR-1142 --json`, then presents a side-by-side or sequential comparison of their steps.",
+      "files": [],
+      "expectations": [
+        "Fetches both tests using `xray test get` with --json",
+        "Shows steps from both tests in a way that allows comparison",
+        "Labels which steps belong to which test",
+        "Does not mix up steps between the two tests"
+      ]
+    }
+  ]
+}

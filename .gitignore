@@ -8,3 +8,6 @@ build/
 *.egg
 secrets_and_envs.txt
 .env
+xray-cli-skill-workspace/
+.xray-cli.ini
+.pytest_cache/

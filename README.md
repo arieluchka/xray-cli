@@ -44,7 +44,7 @@ xray run list --execution XSP-456 --failed-only
 | `--quiet` | `-q` | Suppress all non-error output |
 | `--timeout SECONDS` | | Request timeout in seconds (default: from config or 30) |
 
-> **Note:** Global flags must come before the subcommand, e.g. `xray --json execution list`.
+> **Note:** Global flags can be placed anywhere in the command, e.g. `xray --json execution list` or `xray execution list --json`.
 
 ## Commands
 

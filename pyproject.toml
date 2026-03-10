@@ -7,6 +7,28 @@ name = "xray-cli"
 version = "0.1.0"
 description = "Command-line interface for Xray Cloud test management"
 requires-python = ">=3.8"
+license = "MIT"
+readme = "README.md"
+keywords = ["xray", "jira", "testing", "test-management", "cli"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Testing",
+]
+
+[project.urls]
+Homepage = "https://github.com/arieluchka/xray-cli"
+Repository = "https://github.com/arieluchka/xray-cli"
+Issues = "https://github.com/arieluchka/xray-cli/issues"
 
 [project.scripts]
 xray = "xray_cli.cli:main"
