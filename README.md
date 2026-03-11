@@ -149,6 +149,35 @@ xray test-plan list [--jql JQL] [--limit N] [--start N]
 xray folder list --project XSP [--path /MyFolder] [--limit N] [--start N]
 ```
 
+### `xray graphql` — Raw GraphQL Queries
+
+Execute arbitrary GraphQL queries against the Xray Cloud API.
+
+**Inline query:**
+
+```bash
+xray graphql '{ getTests(limit: 5) { total results { issueId } } }' --json
+```
+
+**With variables:**
+
+```bash
+xray graphql 'query($jql: String) { getTests(jql: $jql, limit: 10) { total } }' \
+  --variables '{"jql": "project = OTR"}' --json
+```
+
+**From a file:**
+
+```bash
+xray graphql --file my-query.graphql --variables '{"limit": 5}' --json
+```
+
+**From stdin:**
+
+```bash
+echo '{ getTests(limit: 5) { total } }' | xray graphql - --json
+```
+
 ## Configuration
 
 ### Config File

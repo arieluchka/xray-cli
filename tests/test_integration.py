@@ -99,7 +99,7 @@ class TestPackageSmoke(unittest.TestCase):
         finally:
             sys.stderr = old_stderr
         for cmd in ["execution", "test", "run", "results", "precondition",
-                     "test-set", "test-plan", "folder"]:
+                     "test-set", "test-plan", "folder", "graphql"]:
             self.assertIn(cmd, help_text, f"Command {cmd} missing from help")
 
 
