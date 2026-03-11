@@ -38,6 +38,13 @@ query GetTest($issueId: String!) {
             data
             result
         }
+        preconditions {
+            total
+            results {
+                issueId
+                jira(fields: ["key", "summary"])
+            }
+        }
         jira(fields: ["summary", "key", "status", "priority", "labels"])
     }
 }
@@ -283,6 +290,18 @@ class XrayService:
                 "result": s.get("result", ""),
             }
             for s in steps
+        ]
+
+        # Preconditions
+        preconditions_raw = raw.get("preconditions") or {}
+        preconditions_results = preconditions_raw.get("results") or []
+        record["preconditions"] = [
+            {
+                "issueId": pc.get("issueId", ""),
+                "issue_key": (pc.get("jira") or {}).get("key", ""),
+                "summary": (pc.get("jira") or {}).get("summary", ""),
+            }
+            for pc in preconditions_results
         ]
 
         return record

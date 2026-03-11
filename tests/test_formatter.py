@@ -86,5 +86,41 @@ class TestFallbackRendering(unittest.TestCase):
         self.assertIn("value: 42", output)
 
 
+class TestTestDetailPreconditions(unittest.TestCase):
+    """Preconditions should render in test detail view."""
+
+    def test_preconditions_rendered(self):
+        stream = io.StringIO()
+        data = {
+            "_type": "test_detail",
+            "issue_key": "XSP-1",
+            "summary": "Test with PC",
+            "steps": [],
+            "preconditions": [
+                {"issue_key": "XSP-P1", "summary": "Login required"},
+                {"issue_key": "XSP-P2", "summary": "Data seeded"},
+            ],
+        }
+        render(data, mode="text", stream=stream)
+        output = stream.getvalue()
+        self.assertIn("Preconditions (2)", output)
+        self.assertIn("XSP-P1", output)
+        self.assertIn("Login required", output)
+        self.assertIn("XSP-P2", output)
+
+    def test_no_preconditions_no_section(self):
+        stream = io.StringIO()
+        data = {
+            "_type": "test_detail",
+            "issue_key": "XSP-1",
+            "summary": "Test without PC",
+            "steps": [],
+            "preconditions": [],
+        }
+        render(data, mode="text", stream=stream)
+        output = stream.getvalue()
+        self.assertNotIn("Preconditions", output)
+
+
 if __name__ == "__main__":
     unittest.main()

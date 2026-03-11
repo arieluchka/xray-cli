@@ -120,6 +120,18 @@ def render_test_detail(data, stream):
             if step.get("result"):
                 stream.write(f"     Expected: {step['result']}\n")
 
+    # Preconditions
+    preconditions = data.get("preconditions", [])
+    if preconditions:
+        stream.write(f"\nPreconditions ({len(preconditions)}):\n")
+        for pc in preconditions:
+            key = pc.get("issue_key", pc.get("issueId", "?"))
+            summary = pc.get("summary", "")
+            stream.write(f"  {key}")
+            if summary:
+                stream.write(f"  {summary}")
+            stream.write("\n")
+
 
 def render_test_list(data, stream):
     """Render a paged list of tests."""
