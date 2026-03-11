@@ -121,6 +121,23 @@ xray test-plan list --jql "project = OTR" --json
 xray folder list --project OTR --path /Regression --json
 ```
 
+### Raw GraphQL queries
+
+```bash
+# Run an arbitrary GraphQL query
+xray graphql '{ getTests(limit: 5) { total results { issueId } } }' --json
+
+# With variables
+xray graphql 'query($jql: String) { getTests(jql: $jql, limit: 10) { total } }' \
+  --variables '{"jql": "project = OTR"}' --json
+
+# From a file
+xray graphql --file query.graphql --json
+
+# From stdin
+echo '{ getTests(limit: 5) { total } }' | xray graphql - --json
+```
+
 ## Pagination
 
 All `list` commands support `--limit N` (1-100, default 50) and `--start N` (offset, default 0).

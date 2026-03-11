@@ -13,6 +13,7 @@ Complete reference for all commands, flags, and options.
 - [test-set](#test-set)
 - [test-plan](#test-plan)
 - [folder](#folder)
+- [graphql](#graphql)
 - [Configuration](#configuration)
 
 ---
@@ -244,6 +245,38 @@ List folders in a project's test repository.
 **Example:**
 ```bash
 xray folder list --project OTR --path /Regression --json
+```
+
+---
+
+## graphql
+
+### `xray graphql [query] [--file PATH] [--variables JSON]`
+
+Execute a raw GraphQL query against the Xray Cloud API.
+
+| Argument/Option | Required | Description |
+|-----------------|----------|-------------|
+| `query` | no* | GraphQL query string, or `-` to read from stdin |
+| `--file` / `-f` | no* | Read the GraphQL query from a file |
+| `--variables` | no | JSON string of query variables |
+
+*One of `query`, `--file`, or `-` (stdin) is required.
+
+**Examples:**
+```bash
+# Inline query
+xray graphql '{ getTests(limit: 5) { total results { issueId } } }' --json
+
+# With variables
+xray graphql 'query($jql: String) { getTests(jql: $jql, limit: 10) { total } }' \
+  --variables '{"jql": "project = OTR"}' --json
+
+# From file
+xray graphql --file my-query.graphql --variables '{"limit": 5}' --json
+
+# From stdin
+echo '{ getTests(limit: 5) { total } }' | xray graphql - --json
 ```
 
 ---

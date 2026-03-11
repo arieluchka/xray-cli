@@ -44,6 +44,7 @@ def _build_parser():
     # Register command families
     from xray_cli.commands import execution, test, run, results
     from xray_cli.commands import precondition, test_set, test_plan, folder
+    from xray_cli.commands import graphql
     execution.register(subparsers)
     test.register(subparsers)
     run.register(subparsers)
@@ -52,6 +53,7 @@ def _build_parser():
     test_set.register(subparsers)
     test_plan.register(subparsers)
     folder.register(subparsers)
+    graphql.register(subparsers)
 
     return parser
 
