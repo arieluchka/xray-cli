@@ -145,6 +145,50 @@ class TestGetTest(unittest.TestCase):
         result = service.get_test("XSP-2")
         self.assertIn("Given I am logged in", result["gherkin"])
 
+    def test_get_test_with_preconditions(self):
+        responses = [
+            {"getTests": {"results": [{"issueId": "333", "jira": {"key": "XSP-3"}}]}},
+            {"getTest": {
+                "issueId": "333",
+                "testType": {"name": "Manual", "kind": "Steps"},
+                "gherkin": None,
+                "steps": [
+                    {"id": "s1", "action": "Do something", "data": "", "result": "Expected"},
+                ],
+                "preconditions": {
+                    "total": 1,
+                    "results": [
+                        {
+                            "issueId": "p1",
+                            "jira": {"key": "XSP-P1", "summary": "Login required"},
+                        },
+                    ],
+                },
+                "jira": {"key": "XSP-3", "summary": "Test with preconditions"},
+            }},
+        ]
+        service, _ = self._make_service(responses)
+        result = service.get_test("XSP-3")
+        self.assertEqual(len(result["preconditions"]), 1)
+        self.assertEqual(result["preconditions"][0]["issue_key"], "XSP-P1")
+        self.assertEqual(result["preconditions"][0]["summary"], "Login required")
+
+    def test_get_test_without_preconditions(self):
+        responses = [
+            {"getTests": {"results": [{"issueId": "444", "jira": {"key": "XSP-4"}}]}},
+            {"getTest": {
+                "issueId": "444",
+                "testType": {"name": "Manual", "kind": "Steps"},
+                "gherkin": None,
+                "steps": [],
+                "preconditions": None,
+                "jira": {"key": "XSP-4", "summary": "No preconditions"},
+            }},
+        ]
+        service, _ = self._make_service(responses)
+        result = service.get_test("XSP-4")
+        self.assertEqual(result["preconditions"], [])
+
 
 class TestListTests(unittest.TestCase):
     """Service layer must list tests with proper transformation."""
