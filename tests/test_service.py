@@ -280,12 +280,14 @@ class TestListRuns(unittest.TestCase):
         self.assertIn("FAIL", statuses)
         self.assertIn("TODO", statuses)
         self.assertNotIn("PASS", statuses)
+        self.assertEqual(result["total"], len(result["results"]))
 
     def test_status_filter(self):
         service, _ = self._make_service(self._sample_runs())
         result = service.list_runs(status="PASS")
         self.assertEqual(len(result["results"]), 1)
         self.assertEqual(result["results"][0]["status"], "PASS")
+        self.assertEqual(result["total"], 1)
 
     def test_execution_keys_forwarded(self):
         service, mock_gql = self._make_service(

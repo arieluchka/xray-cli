@@ -38,7 +38,7 @@ query GetTest($issueId: String!) {
             data
             result
         }
-        preconditions {
+        preconditions(limit: 100) {
             total
             results {
                 issueId
@@ -401,7 +401,7 @@ class XrayService:
 
         return {
             "_type": "run_list",
-            "total": raw.get("total", 0),
+            "total": len(results) if (status or failed_only) else raw.get("total", 0),
             "start": raw.get("start", 0),
             "limit": raw.get("limit", limit),
             "results": results,
